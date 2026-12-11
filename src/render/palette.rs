@@ -1,15 +1,38 @@
 use std::env;
 
-use ratatui::style::{Color, Modifier, Style};
+use ratatui::style::{Color, Style};
 
-type Rgb = (u8, u8, u8);
+pub type Rgb = (u8, u8, u8);
 
-const NIGHT: Rgb = (11, 16, 25);
-const ICE: Rgb = (236, 247, 255);
-const BLUE: Rgb = (140, 216, 255);
-const NEAR: Rgb = (153, 174, 199);
-const FAR: Rgb = (122, 145, 173);
 const RAMP: [u8; 6] = [0, 95, 135, 175, 215, 255];
+
+pub struct Palette {
+    pub background: Option<Rgb>,
+    pub active_start: Rgb,
+    pub active_end: Rgb,
+    pub near: Rgb,
+    pub far: Rgb,
+}
+
+impl Default for Palette {
+    fn default() -> Self {
+        Self {
+            background: Some((11, 16, 25)),
+            active_start: (236, 247, 255),
+            active_end: (140, 216, 255),
+            near: (129, 149, 175),
+            far: (106, 128, 156),
+        }
+    }
+}
+
+impl Palette {
+    pub fn lyric(&self, distance: f64, column: f64, focus: f64) -> Rgb {
+        let muted = mix(self.near, self.far, (distance / 6.0).min(1.0));
+        let accent = mix(self.active_start, self.active_end, column);
+        mix(muted, accent, focus)
+    }
+}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ColorMode {
@@ -37,28 +60,14 @@ impl ColorMode {
         }
     }
 
-    pub fn background(self) -> Style {
-        match self.color(NIGHT) {
+    pub fn background(self, rgb: Option<Rgb>) -> Style {
+        match rgb.and_then(|rgb| self.color(rgb)) {
             Some(color) => Style::default().bg(color),
             None => Style::default(),
         }
     }
 
-    pub fn metadata(self) -> Style {
-        self.foreground(FAR)
-    }
-
-    pub fn lyric(self, distance: f64, column: f64, focus: f64, active: bool) -> Style {
-        let muted = mix(NEAR, FAR, (distance / 6.0).min(1.0));
-        let style = self.foreground(mix(muted, mix(ICE, BLUE, column), focus));
-        if active {
-            style.add_modifier(Modifier::BOLD)
-        } else {
-            style
-        }
-    }
-
-    fn foreground(self, rgb: Rgb) -> Style {
+    pub fn foreground(self, rgb: Rgb) -> Style {
         match self.color(rgb) {
             Some(color) => Style::default().fg(color),
             None => Style::default(),

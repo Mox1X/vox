@@ -31,4 +31,6 @@ The core exposes a provider interface that takes track metadata and returns time
 
 ## Lyrics display
 
-Vox centers the active phrase, wraps long lines to fit the window, and scrolls between adjacent phrases during playback. Pausing or a detected seek settles the display on the current phrase. Vox uses true color or a 256-color palette when advertised by the terminal. Set `NO_COLOR=1` to use the terminal's colors with bold active lyrics.
+Vox centers the active phrase and wraps long lines to fit the window. Between adjacent phrases, emphasis fades over 180 ms and the viewport steps to the new phrase halfway through. Pausing or a detected seek settles the display on the current phrase.
+
+Vox uses true color or a 256-color palette when advertised by the terminal. Pass `--transparent` to retain the terminal background with colored lyrics, or set `NO_COLOR=1` to use the terminal's colors with bold active lyrics.

@@ -28,6 +28,9 @@ struct Args {
     /// Ormancy Deck now-playing socket [default: $XDG_RUNTIME_DIR/ormancy-now.sock]
     #[arg(long, value_name = "PATH")]
     socket: Option<PathBuf>,
+    /// Keep the terminal background while using colored lyrics
+    #[arg(long)]
+    transparent: bool,
 }
 
 #[tokio::main(flavor = "current_thread")]
@@ -51,17 +54,25 @@ async fn main() -> io::Result<()> {
 
     let (sender, receiver) = watch::channel(Feed::Disconnected);
     tokio::spawn(async move { ipc::subscribe(&path, sender).await });
-    run(receiver, &SidecarLrc).await
+    let mut palette = render::Palette::default();
+    if args.transparent {
+        palette.background = None;
+    }
+    run(receiver, &SidecarLrc, palette).await
 }
 
-async fn run(mut receiver: watch::Receiver<Feed>, provider: &dyn LyricsProvider) -> io::Result<()> {
+async fn run(
+    mut receiver: watch::Receiver<Feed>,
+    provider: &dyn LyricsProvider,
+    palette: render::Palette,
+) -> io::Result<()> {
     let mut interrupt = signal(SignalKind::interrupt())?;
     let mut terminate = signal(SignalKind::terminate())?;
     let _restore = RestoreTerminal;
     let mut terminal = ratatui::try_init()?;
     let mut input = EventStream::new();
     let mut app = App::default();
-    let mut scene = render::Scene::new(render::ColorMode::detect());
+    let mut scene = render::Scene::new(render::ColorMode::detect(), palette);
     let mut area = terminal.size()?.into();
     let mut load: Option<(PlaybackKey, LyricsFuture<'_>)> = None;
     let mut redraw = true;
